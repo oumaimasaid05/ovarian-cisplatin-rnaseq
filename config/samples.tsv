@@ -1,0 +1,7 @@
+sample	run	condition	replicate
+A2780_ctrl_1	SRR14310037	parental	1
+A2780_ctrl_2	SRR14310038	parental	2
+A2780_ctrl_3	SRR14310039	parental	3
+A2780cis_ctrl_1	SRR14310040	resistant	1
+A2780cis_ctrl_2	SRR14310041	resistant	2
+A2780cis_ctrl_3	SRR14310042	resistant	3

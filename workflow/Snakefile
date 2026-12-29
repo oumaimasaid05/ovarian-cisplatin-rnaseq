@@ -1,0 +1,46 @@
+"""
+RNA-seq: cisplatin-resistant vs parental ovarian cancer cells (GSE173201).
+
+Run from the repository root:
+    snakemake -s workflow/Snakefile --cores 4
+"""
+import pandas as pd
+
+SAMPLES_TSV = "config/samples.tsv"
+
+samples = pd.read_csv(SAMPLES_TSV, sep="\t").set_index("sample", drop=False)
+SAMPLES = samples.index.tolist()
+
+
+def ena_fastq_url(run):
+    """Build the ENA FTP path for a run accession.
+
+    ENA nests runs in a subdirectory derived from the accession's last digits:
+    9 characters -> none, 10 -> 00X, 11 -> 0XX, 12 -> XXX.
+    """
+    if len(run) == 9:
+        sub = ""
+    elif len(run) == 10:
+        sub = f"00{run[-1]}/"
+    elif len(run) == 11:
+        sub = f"0{run[-2:]}/"
+    else:
+        sub = f"{run[-3:]}/"
+    return f"https://ftp.sra.ebi.ac.uk/vol1/fastq/{run[:6]}/{sub}{run}/{run}.fastq.gz"
+
+
+rule all:
+    input:
+        expand("data/raw/{sample}.fastq.gz", sample=SAMPLES),
+
+
+rule download_fastq:
+    """Fetch one FASTQ from ENA."""
+    output:
+        "data/raw/{sample}.fastq.gz",
+    params:
+        url=lambda wildcards: ena_fastq_url(samples.loc[wildcards.sample, "run"]),
+    log:
+        "logs/download/{sample}.log",
+    shell:
+        "curl -fsSL --retry 3 -o {output} {params.url} 2> {log}"

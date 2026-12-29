@@ -1,0 +1,6 @@
+data/
+*.gz
+*.idx
+__pycache__/
+.snakemake/
+.ipynb_checkpoints/
