@@ -26,7 +26,7 @@ def ena_fastq_url(run):
         sub = f"0{run[-2:]}/"
     else:
         sub = f"{run[-3:]}/"
-    return f"https://ftp.sra.ebi.ac.uk/vol1/fastq/{run[:6]}/{sub}{run}/{run}.fastq.gz"
+    return f"ftp://ftp.sra.ebi.ac.uk/vol1/fastq/{run[:6]}/{sub}{run}/{run}.fastq.gz"
 
 
 rule all:
@@ -43,4 +43,7 @@ rule download_fastq:
     log:
         "logs/download/{sample}.log",
     shell:
-        "curl -fsSL --retry 3 -o {output} {params.url} 2> {log}"
+        "curl -fsSL --retry 20 --retry-connrefused --retry-delay 10 "
+        "--retry-max-time 0 --speed-limit 2000 --speed-time 60 "
+        "-C - -o {output}.part {params.url} 2>> {log} "
+        "&& mv {output}.part {output}"
