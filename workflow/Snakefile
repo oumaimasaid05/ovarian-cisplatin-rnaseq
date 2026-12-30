@@ -31,7 +31,7 @@ def ena_fastq_url(run):
 
 rule all:
     input:
-        expand("data/raw/{sample}.fastq.gz", sample=SAMPLES),
+        "data/processed/kallisto_counts.tsv",
 
 
 rule download_fastq:
@@ -47,3 +47,79 @@ rule download_fastq:
         "--retry-max-time 0 --speed-limit 2000 --speed-time 60 "
         "-C - -o {output}.part {params.url} 2>> {log} "
         "&& mv {output}.part {output}"
+
+
+rule download_reference:
+    """Human transcriptome sequences from Ensembl."""
+    output:
+        "data/reference/transcriptome.fa.gz",
+    params:
+        url="https://ftp.ensembl.org/pub/current_fasta/homo_sapiens/cdna/Homo_sapiens.GRCh38.cdna.all.fa.gz",
+    log:
+        "logs/reference/download.log",
+    shell:
+        "curl -fsSL --retry 10 --retry-connrefused --retry-delay 10 "
+        "-C - -o {output}.part {params.url} 2>> {log} "
+        "&& mv {output}.part {output}"
+
+
+rule kallisto_index:
+    """Build the kallisto index. Memory-hungry; may use swap."""
+    input:
+        "data/reference/transcriptome.fa.gz",
+    output:
+        "data/reference/transcriptome.idx",
+    threads: 4
+    log:
+        "logs/reference/index.log",
+    shell:
+        "kallisto index -i {output} {input} 2> {log}"
+
+
+rule fastp:
+    """Adapter and quality trimming, with a per-sample QC report."""
+    input:
+        "data/raw/{sample}.fastq.gz",
+    output:
+        fq="data/trimmed/{sample}.fastq.gz",
+        html="results/qc/{sample}.fastp.html",
+        json="results/qc/{sample}.fastp.json",
+    threads: 4
+    log:
+        "logs/fastp/{sample}.log",
+    shell:
+        "fastp -i {input} -o {output.fq} "
+        "--html {output.html} --json {output.json} "
+        "--thread {threads} --length_required 31 2> {log}"
+
+
+rule kallisto_quant:
+    """Estimate transcript abundances for one sample."""
+    input:
+        fq="data/trimmed/{sample}.fastq.gz",
+        idx="data/reference/transcriptome.idx",
+    output:
+        "results/kallisto/{sample}/abundance.tsv",
+    params:
+        outdir=lambda wildcards: f"results/kallisto/{wildcards.sample}",
+        frag_len=200,
+        frag_sd=30,
+    threads: 4
+    log:
+        "logs/kallisto/{sample}.log",
+    shell:
+        "kallisto quant -i {input.idx} -o {params.outdir} --single "
+        "-l {params.frag_len} -s {params.frag_sd} -t {threads} {input.fq} 2> {log}"
+
+
+rule aggregate_counts:
+    """Sum transcript counts into a gene-level matrix."""
+    input:
+        expand("results/kallisto/{sample}/abundance.tsv", sample=SAMPLES),
+        ref="data/reference/transcriptome.fa.gz",
+    output:
+        "data/processed/kallisto_counts.tsv",
+    log:
+        "logs/aggregate_counts.log",
+    shell:
+        "python workflow/scripts/aggregate_counts.py > {log} 2>&1"
