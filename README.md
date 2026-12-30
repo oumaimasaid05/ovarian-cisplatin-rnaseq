@@ -74,10 +74,67 @@ memory, which was the binding constraint on the machine used here.
     conda activate rnaseq
     snakemake -s workflow/Snakefile --cores 4
 
-## Status
+## Results
 
-In progress. Sample selection, workflow scaffold and read retrieval are in
-place; quantification and downstream analysis follow.
+### Differential expression
+
+Of 20,366 genes tested, 7,751 reached an adjusted p-value below 0.05, and
+3,213 of those also changed by more than two-fold: 1,147 higher and 2,066
+lower in the resistant line.
+
+![Volcano plot](figures/volcano.png)
+
+### Sample clustering
+
+![PCA](figures/pca.png)
+
+Replicates cluster tightly and PC1 separates the two cell lines, capturing
+99.0% of the variance across the 500 most variable genes. Such a dominant
+first component is unusual and is itself a finding: the two lines differ far
+more than replicates do.
+
+### Pathway enrichment
+
+![GSEA](figures/gsea_dotplot.png)
+
+93 of 338 tested pathways reached FDR < 0.25 (80 positive, 13 negative).
+Three results stand out.
+
+**Interferon signalling collapses.** Interferon alpha (NES -2.14, FDR 0) and
+gamma (NES -1.95) responses are the strongest enrichments in either direction.
+
+**The pentose phosphate pathway is raised** (NES 1.73). This pathway produces
+NADPH, which regenerates glutathione, and glutathione detoxifies platinum
+adducts and the reactive oxygen species cisplatin generates. This is a
+documented mechanism of platinum resistance, recovered here without being
+sought.
+
+**EMT is reduced, not induced** (NES -1.67), alongside ECM-receptor
+interaction (NES -1.60). COL1A2 is among the most depleted individual genes.
+This runs against the common expectation that resistance accompanies a
+mesenchymal shift.
+
+Several significant KEGG terms — salivary secretion, pancreatic secretion,
+circadian entrainment — have no plausible interpretation in cultured ovarian
+cells. They share generic ion-channel and secretory genes with real processes
+and were disregarded rather than reported as findings.
+
+## Limitations
+
+- **A single isogenic pair.** Findings describe A2780 versus A2780cis. Whether
+  they generalise to cisplatin resistance in patient tumours is untested.
+- **The two lines have diverged profoundly.** PC1 captures 99% of the variance
+  and 16% of the transcriptome is differentially expressed. Months of selection
+  produced a substantially different cell population, so the resistance
+  mechanism cannot be separated from clonal drift with this design.
+- **Counts are the authors' published matrix.** Quantification from the raw
+  reads is implemented in the workflow but not yet run; comparing the two would
+  provide an independent check of the pipeline.
+- **Fold changes are unshrunken.** Genes near zero in one group produce very
+  large log2 values. Shrinkage would give better-behaved effect sizes for
+  ranking, though the adjusted p-values are unaffected.
+- **Three replicates per group.** Adequate for DESeq2, which borrows
+  information across genes, but underpowered for subtle changes.
 
 ## References
 
@@ -88,6 +145,11 @@ quantification. Nature Biotechnology 2016;34(5):525-527.
 
 Love MI, Huber W, Anders S. Moderated estimation of fold change and dispersion
 for RNA-seq data with DESeq2. Genome Biology 2014;15(12):550.
+
+Muzellec B, Telenczuk M, Cabeli V, Andreux M. PyDESeq2: a python package for
+bulk RNA-seq differential expression analysis. Bioinformatics 2023;39(9).
+
+Subramanian A et al. Gene set enrichment analysis. PNAS 2005;102(43):15545-50.
 
 Molder F et al. Sustainable data analysis with Snakemake. F1000Research
 2021;10:33.
