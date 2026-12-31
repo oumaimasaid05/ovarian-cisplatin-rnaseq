@@ -54,7 +54,7 @@ order and only what is out of date is recomputed.
 | Count matrix | pandas | Aggregate transcripts to genes across samples |
 | Differential expression | PyDESeq2 | Negative binomial models with FDR correction |
 | Pathway enrichment | gseapy | GSEA against Hallmark and KEGG gene sets |
-| Figures | matplotlib / seaborn | PCA, volcano, heatmap, enrichment dot plot |
+| Figures | matplotlib / seaborn | PCA, volcano, enrichment and validation plots |
 
 kallisto was chosen over salmon because its index requires roughly half the
 memory, which was the binding constraint on the machine used here.
@@ -78,9 +78,10 @@ memory, which was the binding constraint on the machine used here.
 
 ### Differential expression
 
-Of 20,366 genes tested, 7,751 reached an adjusted p-value below 0.05, and
-3,213 of those also changed by more than two-fold: 1,147 higher and 2,066
-lower in the resistant line.
+Of 20,366 genes retained after filtering, DESeq2 returned adjusted p-values
+for 19,971; the remainder were filtered out as too weakly expressed to test.
+Of those, 7,751 fell below 0.05, and 3,213 also changed by more than two-fold:
+1,147 higher and 2,066 lower in the resistant line.
 
 ![Volcano plot](figures/volcano.png)
 
@@ -119,6 +120,34 @@ circadian entrainment — have no plausible interpretation in cultured ovarian
 cells. They share generic ion-channel and secretory genes with real processes
 and were disregarded rather than reported as findings.
 
+## Validation
+
+The authors deposited their own count matrix with the study. Because the
+workflow also quantifies the raw reads, the analysis was run twice and the two
+results compared.
+
+**Gene-level counts.** 17,694 genes are shared between the two annotations
+(41,145 genes from the GENCODE transcriptome used here, 23,622 in the published
+matrix). Per-sample agreement is Pearson 0.89 / Spearman 0.92, uniform across
+all six samples. Totals from this pipeline run about 2.6x higher by a constant
+factor, a consequence of the larger annotation, which DESeq2's library-size
+normalisation absorbs.
+
+![Count comparison](figures/count_comparison.png)
+
+**Differential expression.** Re-running DESeq2 on the counts produced here
+gives 2,806 significant genes against 3,213 from the published matrix. Of the
+14,464 genes with a fold change in both, 91.1% move in the same direction, and
+the fold changes correlate at Spearman 0.91. The significant-gene lists share
+2,049 genes, 73.0% of the smaller set; most of the remainder sit close to the
+adjusted p-value cutoff, where a small shift in the estimate crosses the
+threshold without changing the conclusion.
+
+![Fold change agreement](figures/fold_change_comparison.png)
+
+The pathway-level conclusions are therefore not an artefact of one
+quantification method.
+
 ## Limitations
 
 - **A single isogenic pair.** Findings describe A2780 versus A2780cis. Whether
@@ -127,9 +156,9 @@ and were disregarded rather than reported as findings.
   and 16% of the transcriptome is differentially expressed. Months of selection
   produced a substantially different cell population, so the resistance
   mechanism cannot be separated from clonal drift with this design.
-- **Counts are the authors' published matrix.** Quantification from the raw
-  reads is implemented in the workflow but not yet run; comparing the two would
-  provide an independent check of the pipeline.
+- **Results are reported from the authors' published matrix.** Quantification
+  from the raw reads was also run and agrees closely (see Validation), but the
+  two are not identical, and the figures above come from the published counts.
 - **Fold changes are unshrunken.** Genes near zero in one group produce very
   large log2 values. Shrinkage would give better-behaved effect sizes for
   ranking, though the adjusted p-values are unaffected.
