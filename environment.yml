@@ -1,0 +1,21 @@
+name: rnaseq
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - snakemake-minimal
+  - kallisto
+  - fastp
+  - pandas<3
+  - numpy
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - h5py
+  - anndata
+  - pip
+  - pip:
+      - pydeseq2
+      - gseapy
