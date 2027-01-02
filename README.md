@@ -78,7 +78,7 @@ memory, which was the binding constraint on the machine used here.
 
 ### Differential expression
 
-Of 20,366 genes retained after filtering, DESeq2 returned adjusted p-values
+Of 20,366 genes retained after filtering, PyDESeq2 (a Python implementation of DESeq2) returned adjusted p-values
 for 19,971; the remainder were filtered out as too weakly expressed to test.
 Of those, 7,751 fell below 0.05, and 3,213 also changed by more than two-fold:
 1,147 higher and 2,066 lower in the resistant line.
@@ -130,12 +130,12 @@ results compared.
 (41,145 genes from the GENCODE transcriptome used here, 23,622 in the published
 matrix). Per-sample agreement is Pearson 0.89 / Spearman 0.92, uniform across
 all six samples. Totals from this pipeline run about 2.6x higher by a constant
-factor, a consequence of the larger annotation, which DESeq2's library-size
+factor, a consequence of the larger annotation, which PyDESeq2's library-size
 normalisation absorbs.
 
 ![Count comparison](figures/count_comparison.png)
 
-**Differential expression.** Re-running DESeq2 on the counts produced here
+**Differential expression.** Re-running PyDESeq2 on the counts produced here
 gives 2,806 significant genes against 3,213 from the published matrix. Of the
 14,464 genes with a fold change in both, 91.1% move in the same direction, and
 the fold changes correlate at Spearman 0.91. The significant-gene lists share
@@ -162,7 +162,7 @@ quantification method.
 - **Fold changes are unshrunken.** Genes near zero in one group produce very
   large log2 values. Shrinkage would give better-behaved effect sizes for
   ranking, though the adjusted p-values are unaffected.
-- **Three replicates per group.** Adequate for DESeq2, which borrows
+- **Three replicates per group.** Adequate for PyDESeq2, which borrows
   information across genes, but underpowered for subtle changes.
 
 ## References
